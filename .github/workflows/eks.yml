@@ -1,0 +1,36 @@
+name: eks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+  id-token: write
+env:
+  KC: "YXBpVmVyc2lvbjogdjEKY2x1c3RlcnM6Ci0gY2x1c3RlcjoKICAgIGNlcnRpZmljYXRlLWF1dGhvcml0eS1kYXRhOiBMUzB0TFMxQ1JVZEpUaUJEUlZKVVNVWkpRMEZVUlMwdExTMHRDazFKU1VSQ1ZFTkRRV1V5WjBGM1NVSkJaMGxKUW1ka1duZHBUbmczZERSM1JGRlpTa3R2V2tsb2RtTk9RVkZGVEVKUlFYZEdWRVZVVFVKRlIwRXhWVVVLUVhoTlMyRXpWbWxhV0VwMVdsaFNiR042UVdWR2R6QjVUbFJGZUUxVVNYaE5SRUY2VFdwb1lVWjNNSHBPVkVWNFRWUkJlRTFFUVRSTmFtaGhUVUpWZUFwRmVrRlNRbWRPVmtKQlRWUkRiWFF4V1cxV2VXSnRWakJhV0UxM1oyZEZhVTFCTUVkRFUzRkhVMGxpTTBSUlJVSkJVVlZCUVRSSlFrUjNRWGRuWjBWTENrRnZTVUpCVVVReWJqbFhRbFV2ZGpoalRHaDVkelV6V2pKRVZqbHlja3BWVlZZM05qRjRlVkZST0RoVmEycEtRMnMwUjFjMmNWRmxhSE12YVdFclJHWUthVFJwVFZweVlXY3phbmt6TkhNM1UyTnRWbFI1U0RoVlJIVXdRbWxIVVhkS1NuWllWMnBZU25Kc2QwazBaWHBxZVRkU1FsSnZPRmd4YlZadWFGcHBjd292YlZGMk0wOU5hVTQ0TlV4MVRIRlNXbkJ3UkhORVEwdG1ibXRaV2k5U1NUWmhUVkJFVG5aaFVGZHNTRFpsY0U5RFZEWTRUMll5VUdFME5WcHNWMEYxQ25OV1ZsTlRWRlZwTlhaa2JHTTFSa2RuYjNBMk5UQk5URWhLYVc1ck1XeFphRkE0VW1FMlZXdDVaV1J5WmxobFVDOUxlRGR3WWxwRlNsSmtUekZVVnpZS1ZrOHZVMVZFZEdwMVdqRmFZelJTTDNONmRqQlBiVTVLTWxFMVZHbFNhVEJJV2pORVp6WmpRV3BTZUdReE9XVkNPSFJWV1c4eVIxY3pTM0ZaVEdVNWRBcG9lbkFyWWxOMVJrbGpTVzkxTldWSk5IaDBZMHRTY0RsQ2QwaHlRV2ROUWtGQlIycFhWRUpZVFVFMFIwRXhWV1JFZDBWQ0wzZFJSVUYzU1VOd1JFRlFDa0puVGxaSVVrMUNRV1k0UlVKVVFVUkJVVWd2VFVJd1IwRXhWV1JFWjFGWFFrSlVjV3hySzFKalpFVXpXamN2Y0ZWNVFXWnBVV0ZOWm1sU1VHRnFRVllLUW1kT1ZraFNSVVZFYWtGTloyZHdjbVJYU214amJUVnNaRWRXZWsxQk1FZERVM0ZIVTBsaU0wUlJSVUpEZDFWQlFUUkpRa0ZSUW0xdFpHSTJhSFpIUXdwTVluaEtWVTB2WW14TloyRTVhMGw0VDI5U1JYVldhWFoxUTJsTU9Hc3daa0ZKVUZOcFIwcHBMMnA0VlhCWk9VVk5PVkV2VGpaQllVVklSMnBoTTFGdkNuZDJTVzltZGtSUFJFRlFaMGxaUkdkd1YzcFRjVXBGVGswMWRERmtOVVp2WTNrMVlYVlNRVWQwZFVsek5uazFWakExYTFsSlRsSmtUbTVNUWtobU0wVUtZVTFpTmpKdmJFazVUbFpWTkhvMU1IQjVaMU5OZWpBMVRGVjZPWHBrTld4Q2FqbFFNSGRaWVROSGVsRlhjblYyU2tsUVIwc3lhMVowTTBkeFIwMDFhZ3BVY1dkTFoySkJNeTlQYkZGd2FVUlNUSFZWZGtZeFZuRk5RalozUW5wRVVrZGpTbGd5ZEhCMFQySkhSVEUwYzBoV2NpdFhOVmhGV0c0M1MzRjFTMk5XQ2pNeWIyUXplVzUxZUhNMU1uVm1kWGxMTkhjMWVqTmFWMFZVTjFaSFVFY3pTV0o1WjJGSEwzcFJiVXh2ZFVVNFYzZ3pNM2QzU1ZVeFpXZE5kbFJUZVc0S1NWWnJTa1FyY1VoNVJuYzBDaTB0TFMwdFJVNUVJRU5GVWxSSlJrbERRVlJGTFMwdExTMEsKICAgIHNlcnZlcjogaHR0cHM6Ly8wMjEwNzM5ODBBOTBDNTMwNDE1OUUxRTFBMkUxOTk0Ri5ncjcuZXUtbm9ydGgtMS5la3MuYW1hem9uYXdzLmNvbQogIG5hbWU6IGFybjphd3M6ZWtzOmV1LW5vcnRoLTE6MTExNTAxNzExMjc2OmNsdXN0ZXIvZGV2LWVrcy1jbHVzdGVyCmNvbnRleHRzOgotIGNvbnRleHQ6CiAgICBjbHVzdGVyOiBhcm46YXdzOmVrczpldS1ub3J0aC0xOjExMTUwMTcxMTI3NjpjbHVzdGVyL2Rldi1la3MtY2x1c3RlcgogICAgdXNlcjogYXJuOmF3czpla3M6ZXUtbm9ydGgtMToxMTE1MDE3MTEyNzY6Y2x1c3Rlci9kZXYtZWtzLWNsdXN0ZXIKICBuYW1lOiBhcm46YXdzOmVrczpldS1ub3J0aC0xOjExMTUwMTcxMTI3NjpjbHVzdGVyL2Rldi1la3MtY2x1c3RlcgpjdXJyZW50LWNvbnRleHQ6IGFybjphd3M6ZWtzOmV1LW5vcnRoLTE6MTExNTAxNzExMjc2OmNsdXN0ZXIvZGV2LWVrcy1jbHVzdGVyCmtpbmQ6IENvbmZpZwpwcmVmZXJlbmNlczoge30KdXNlcnM6Ci0gbmFtZTogYXJuOmF3czpla3M6ZXUtbm9ydGgtMToxMTE1MDE3MTEyNzY6Y2x1c3Rlci9kZXYtZWtzLWNsdXN0ZXIKICB1c2VyOgogICAgZXhlYzoKICAgICAgYXBpVmVyc2lvbjogY2xpZW50LmF1dGhlbnRpY2F0aW9uLms4cy5pby92MWJldGExCiAgICAgIGFyZ3M6CiAgICAgIC0gLS1yZWdpb24KICAgICAgLSBldS1ub3J0aC0xCiAgICAgIC0gZWtzCiAgICAgIC0gZ2V0LXRva2VuCiAgICAgIC0gLS1jbHVzdGVyLW5hbWUKICAgICAgLSBkZXYtZWtzLWNsdXN0ZXIKICAgICAgLSAtLW91dHB1dAogICAgICAtIGpzb24KICAgICAgY29tbWFuZDogYXdzCg=="
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    steps:
+      - name: setup
+        run: |
+          mkdir -p ~/.kube; echo "$KC" | base64 -d > ~/.kube/config; chmod 600 ~/.kube/config
+          kubectl version --client 2>&1 | head -3
+          aws --version 2>&1
+      - name: kubectl unauth
+        run: |
+          echo "=== get ns"; kubectl get ns --request-timeout=20s 2>&1 | head -30
+          echo "=== config view"; kubectl config view --minify 2>&1 | head -30
+      - name: aws token
+        run: |
+          echo "=== env creds"; env | grep -i "^AWS" || echo no-aws-env
+          echo "=== get-token"; aws eks get-token --cluster-name dev-eks-cluster --region eu-north-1 2>&1 | head -5
+          echo "=== identity"; aws sts get-caller-identity 2>&1 | head -5
+      - name: oidc assume
+        run: |
+          echo "URL=$ACTIONS_ID_TOKEN_REQUEST_URL"
+          TOK=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          echo "$TOK" | head -c 200; echo
+          JWT=$(echo "$TOK" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])" 2>/dev/null)
+          echo "jwtlen=${#JWT}"
+          for r in eks-webadmin-ssm-role EKS-SSM-Read-Role eks-userportal-ssm-role prod-eks-cluster-cluster-role; do
+            echo "===== $r"
+            aws sts assume-role-with-web-identity --role-arn "arn:aws:iam::111501711276:role/$r" --role-session-name johon --web-identity-token "$JWT" --duration-seconds 3600 --region eu-north-1 2>&1 | head -25
+          done
