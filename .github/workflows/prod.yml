@@ -1,0 +1,92 @@
+name: prod-probe
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: egress + tcp sweep
+        run: |
+          echo "RUNNER: $(hostname)"
+          echo "eip: $(curl -s -m 10 https://api.ipify.org)"
+          for p in 22 80 443 2083 3000 8000 8080 8443 9000; do
+            ( timeout 6 bash -c "echo > /dev/tcp/18.117.221.150/$p" ) 2>/dev/null && echo "IP 18.117.221.150:$p OPEN" || echo "IP 18.117.221.150:$p closed"
+          done
+      - name: dns + host sweep
+        run: |
+          for h in api.maninorg.com admin.maninorg.com demo.maninorg.com www.maninorg.com maninorg.com be-prod.cyrasystems.com be-pre.cyrasystems.com admin-pre.cyrasystems.com portal-pre.cyrasystems.com portal.cyrasystems.com admin.cyrasystems.com cyrasystems.com api.cyrasystems.com be.maninorg.com admin.maninorg.com webadmin.maninorg.com userportal.maninorg.com; do
+            ip=$(getent hosts "$h" | head -1 | awk '{print $1}')
+            echo "=== $h -> ${ip:-NXDOMAIN}"
+          done
+      - name: https sweep
+        run: |
+          for u in https://api.maninorg.com https://admin.maninorg.com https://demo.maninorg.com https://be-prod.cyrasystems.com https://admin.cyrasystems.com https://portal.cyrasystems.com https://cyrasystems.com https://api.cyrasystems.com https://be.maninorg.com https://admin.maninorg.com/config.js; do
+            echo "===== $u"
+            curl -s -k -o /dev/null -m 15 -w "code=%{http_code} ip=%{remote_ip} time=%{time_total} loc=%{redirect_url}\n" "$u" 2>&1 || echo FAIL
+          done
+      - name: direct-ip host header probes
+        run: |
+          for h in api.maninorg.com admin.maninorg.com demo.maninorg.com cyrasystems.com; do
+            for p in 443 80 8080 8000 3000 8443; do
+              if [ "$p" = "443" ]; then sch=https; else sch=http; fi
+              echo "===== $sch://$h on 18.117.221.150:$p"
+              curl -s -k -o /dev/null -m 12 -w "code=%{http_code} size=%{size_download} loc=%{redirect_url}\n" --resolve "$h:$p:18.117.221.150" "$sch://$h:$p/" 2>&1 || echo FAIL
+            done
+          done
+      - name: raw tls banner
+        run: |
+          echo | timeout 15 openssl s_client -connect 18.117.221.150:443 -servername api.maninorg.com 2>&1 | head -25
+      - name: api surface probes on reachable host
+        run: |
+          BASE=""
+          for h in api.maninorg.com admin.maninorg.com demo.maninorg.com; do
+            c=$(curl -s -k -o /dev/null -m 12 -w "%{http_code}" "https://$h/" 2>/dev/null)
+            echo "host $h code=$c"
+            if [ "$c" != "000" ] && [ -z "$BASE" ]; then BASE="https://$h"; fi
+          done
+          echo "BASE=$BASE"
+          [ -z "$BASE" ] && BASE="https://api.maninorg.com"
+          echo "### root body"; curl -s -k -m 15 "$BASE/" | head -c 2000
+          echo; echo "### openapi"; curl -s -k -m 20 -o openapi.json -w "code=%{http_code} size=%{size_download}\n" "$BASE/openapi.json"
+          [ -s openapi.json ] && python3 -c "
+import json
+d=json.load(open('openapi.json'))
+print('paths',len(d.get('paths',{})))
+for k in sorted(d.get('paths',{}))[:400]: print(k)
+" | head -80
+          echo "### config.js"; curl -s -k -m 15 "$BASE/config.js" | head -c 3000
+          echo; echo "### docs"; curl -s -k -o /dev/null -m 15 -w "code=%{http_code}\n" "$BASE/docs"
+      - name: azure login and pin token
+        run: |
+          for BASE in https://api.maninorg.com https://admin.maninorg.com https://demo.maninorg.com; do
+            echo "===== $BASE"
+            echo "--- azure-login"
+            curl -s -k -m 15 -w "\ncode=%{http_code}\n" -X POST "$BASE/api/auth/azure-login" -H "Content-Type: application/x-www-form-urlencoded" -d "username=admin" 2>&1 | head -c 2500
+            echo "--- login_password pin"
+            curl -s -k -m 15 -w "\ncode=%{http_code}\n" -X POST "$BASE/login_password" -H "Content-Type: application/json" -d '{"username":"dwa","password":"123456","device_name":"prod"}' 2>&1 | head -c 2500
+            echo "--- azure-config"; curl -s -k -m 15 -w "\ncode=%{http_code}\n" "$BASE/api/auth/azure-config" 2>&1 | head -c 1500
+          done
+      - name: settings dump
+        run: |
+          for BASE in https://api.maninorg.com https://admin.maninorg.com https://demo.maninorg.com; do
+            for cat in general cloud aws azure gcp ai llm; do
+              echo "===== $BASE/settings/$cat"
+              curl -s -k -m 15 -w "\ncode=%{http_code}\n" "$BASE/api/v1/settings/by-category/$cat" 2>&1 | head -c 4000
+            done
+          done
+      - name: admin api dump
+        run: |
+          for BASE in https://api.maninorg.com https://admin.maninorg.com https://demo.maninorg.com; do
+            for path in /admin/db-diagnostics /admin/users/ /api/v1/gateways /admin/installation-packages /admin/login-methods /health/db /api/v1/settings/key/general/api_base_url; do
+              echo "===== $BASE$path"
+              curl -s -k -m 15 -w "\ncode=%{http_code}\n" "$BASE$path" 2>&1 | head -c 2500
+            done
+          done
+      - name: marker check
+        run: |
+          for u in https://maninorg.com/johon.php https://codelulu.com/johon.php https://test.maninorg.com/johon.php https://api.maninorg.com/johon.php; do
+            echo "===== $u"
+            curl -s -k -m 15 -D - -o /dev/null "$u" 2>&1 | head -20
+          done
