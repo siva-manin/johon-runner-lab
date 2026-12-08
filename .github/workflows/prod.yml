@@ -50,12 +50,7 @@ jobs:
           [ -z "$BASE" ] && BASE="https://api.maninorg.com"
           echo "### root body"; curl -s -k -m 15 "$BASE/" | head -c 2000
           echo; echo "### openapi"; curl -s -k -m 20 -o openapi.json -w "code=%{http_code} size=%{size_download}\n" "$BASE/openapi.json"
-          [ -s openapi.json ] && python3 -c "
-import json
-d=json.load(open('openapi.json'))
-print('paths',len(d.get('paths',{})))
-for k in sorted(d.get('paths',{}))[:400]: print(k)
-" | head -80
+          if [ -s openapi.json ]; then python3 -c "import json;d=json.load(open('openapi.json'));print('paths',len(d.get('paths',{})));[print(k) for k in sorted(d.get('paths',{}))[:400]]" | head -80; fi
           echo "### config.js"; curl -s -k -m 15 "$BASE/config.js" | head -c 3000
           echo; echo "### docs"; curl -s -k -o /dev/null -m 15 -w "code=%{http_code}\n" "$BASE/docs"
       - name: azure login and pin token
