@@ -1,0 +1,22 @@
+name: pp
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: fast sweep
+        run: |
+          echo "eip: $(curl -s -m 10 https://api.ipify.org)"
+          for p in 22 80 443 2083 3000 8000 8080 8443; do
+            ( timeout 5 bash -c "echo > /dev/tcp/18.117.221.150/$p" ) 2>/dev/null && echo "IP:$p OPEN" || echo "IP:$p closed"
+          done
+          for h in api.maninorg.com admin.maninorg.com demo.maninorg.com be-prod.cyrasystems.com admin.cyrasystems.com portal.cyrasystems.com api.cyrasystems.com cyrasystems.com; do
+            echo "=== $h"
+            timeout 8 curl -s -k -o /dev/null -m 8 -w "code=%{http_code} ip=%{remote_ip}\n" "https://$h/" 2>&1 || echo "https FAIL"
+          done
+      - name: tls banner
+        run: |
+          echo | timeout 15 openssl s_client -connect 18.117.221.150:443 -servername api.maninorg.com 2>&1 | head -20
