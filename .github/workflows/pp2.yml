@@ -1,0 +1,35 @@
+name: pp2
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: probes
+        run: |
+          set +e
+          echo "eip: $(curl -s -m 10 https://api.ipify.org)"
+          for h in test.maninorg.com maninorg.com codelulu.com www.maninorg.com api.maninorg.com admin.maninorg.com demo.maninorg.com getcyra.com cyra.io; do
+            echo "=== $h"
+            getent hosts "$h" || echo NX
+            timeout 20 curl -s -k -o /dev/null -m 18 -w "code=%{http_code} ip=%{remote_ip} redir=%{redirect_url}\n" "https://$h/" 2>&1 || echo "FAIL"
+          done
+      - name: test.maninorg deep
+        run: |
+          set +e
+          for u in "https://test.maninorg.com/" "https://test.maninorg.com/johon.php" "https://test.maninorg.com/jkrce.php" "https://www.test.maninorg.com/" "https://test.maninorg.com/api/"; do
+            echo "=== $u"
+            timeout 25 curl -s -k -D - -m 20 "$u" 2>&1 | head -25
+          done
+          echo "=== reverse/tls"
+          echo | timeout 15 openssl s_client -connect test.maninorg.com:443 -servername test.maninorg.com 2>&1 | grep -E "subject=|issuer=|Verify return" | head -5
+      - name: long tcp 18.117.221.150
+        run: |
+          set +e
+          for p in 443 80; do
+            ( timeout 60 bash -c "echo > /dev/tcp/18.117.221.150/$p" ) 2>/dev/null && echo "18.117.221.150:$p OPEN" || echo "18.117.221.150:$p filtered(60s)"
+          done
+          timeout 20 traceroute -T -p 443 -m 12 18.117.221.150 2>&1 | tail -15
+          echo "=== ping"; ping -c 3 -W 2 18.117.221.150 2>&1 | tail -4
