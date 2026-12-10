@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - name: finalize-and-verify-all
-        env:
+        env: {}
         run: |
           set +e
           cd /tmp
