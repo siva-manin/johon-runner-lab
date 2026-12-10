@@ -1,0 +1,21 @@
+name: svf-probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - name: connectivity
+      run: |
+        echo "== egress"; curl -s https://api.ipify.org; echo
+        for u in https://maninorg.com/ https://codelulu.com/ https://test.maninorg.com/ https://test3.maninorg.com/ ; do
+          echo "== $u"; curl -k -sS -o /tmp/b -w "code=%{http_code} size=%{size_download}\n" --max-time 20 "$u" || true
+          head -c 200 /tmp/b; echo
+        done
+        for u in https://maninorg.com:2083/ https://codelulu.com:2083/ ; do
+          echo "== cpanel $u"; curl -k -sS -o /tmp/c -w "code=%{http_code} size=%{size_download}\n" --max-time 20 "$u" || true
+          grep -oE '<title>[^<]*' /tmp/c || true
+        done
+        echo "== k.php raw ip"; curl -k -sS -o /tmp/k -w "code=%{http_code} size=%{size_download}\n" --max-time 20 -H "Host: test.maninorg.com" -H "X-Cmd: id" https://167.235.12.115/k.php || true; head -c 300 /tmp/k; echo
+        echo "== direct ip cpanel"; curl -k -sS -o /tmp/d -w "code=%{http_code} size=%{size_download}\n" --max-time 20 -H "Host: maninorg.com" https://167.235.12.115:2083/ || true; grep -oE '<title>[^<]*' /tmp/d || true
+        echo "== ftps AUTH"; curl -k -sS --max-time 25 --ftp-ssl --ssl-reqd -u 'siva@test.maninorg.com:Manin123*' 'ftp://167.235.12.115/' -w "\nftpcode=%{http_code}\n" || true
