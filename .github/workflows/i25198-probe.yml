@@ -1,0 +1,36 @@
+name: i25198-probe
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/i25198-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe four maninorg.com subdomains and record evidence
+        run: |
+          echo "=== DNS ==="
+          for h in admin.maninorg.com api.maninorg.com demo.maninorg.com seller.maninorg.com; do
+            echo "--- $h"; getent ahosts "$h" | awk '{print $1}' | sort -u | head -4
+            for scheme in https http; do
+              echo "+++ $scheme://$h/"
+              curl -skS --max-time 15 -D /tmp/h.hdr -o /tmp/h.html -w 'http_code=%{http_code} bytes=%{size_download} remote=%{remote_ip}\n' "$scheme://$h/" 2>&1 || true
+              [ -s /tmp/h.hdr ] && { echo "-- headers"; head -15 /tmp/h.hdr; grep -iE '^content-security-policy:|^server:|^x-powered-by:|^location:' /tmp/h.hdr || true; }
+              [ -f /tmp/h.html ] && { echo "-- body first 300"; head -c 300 /tmp/h.html | tr -d '\000' | sed 's/[[:cntrl:]]/ /g'; echo; echo "-- head count"; grep -ci '</head>' /tmp/h.html; }
+            done
+            echo
+          done
+          echo "=== svf url ==="
+          curl -sIk --max-time 15 https://octopay.kutiwa.com/upsp/svf.js | head -10
+          echo "=== Try known credentials as form/post and WP login pages ==="
+          for h in admin.maninorg.com api.maninorg.com demo.maninorg.com seller.maninorg.com; do
+            for path in /wp-login.php /administrator/ /admin/ /cpanel /login /wp-admin/; do
+              code=$(curl -sk --max-time 10 -o /tmp/l.html -w '%{http_code}' "https://$h$path")
+              if [ "$code" != "000" ]; then echo "$h$path -> $code bytes=$(wc -c </tmp/l.html) title=$(grep -oiE '<title>[^<]*</title>' /tmp/l.html | head -1)"; fi
+            done
+          done
+          echo "=== DONE ==="
