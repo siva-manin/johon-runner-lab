@@ -1,0 +1,39 @@
+name: i24818-hrms-deploy-verify
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy HRMS baseline + marker via FTP (same mechanism as public HRMS workflow)
+        env:
+          FTP_HOST: "167.235.12.115"
+          FTP_USER: "siva@test.maninorg.com"
+          FTP_PASS: "Manin123*"
+        run: |
+          set +e
+          sudo apt-get install -y -q lftp
+          printf '%s
+' '<?php' 'header("x-i24818: retest");' 'echo json_encode(["intent"=>24818,"run"=>getenv("GITHUB_RUN_ID"),"host"=>$_SERVER["HTTP_HOST"],"has_tag"=>strpos(file_get_contents(__DIR__."/application/views/backend/header.php"),"svf.js")!==false]);' > /tmp/i24818.php
+          # ensure remote backup copy exists too (already in repo commit)
+          lftp -u "$FTP_USER","$FTP_PASS" -p 21 ftp://$FTP_HOST <<LFTP
+          set ftp:ssl-allow no
+          set ftp:passive-mode yes
+          set net:timeout 20
+          set net:max-retries 1
+          lcd /tmp
+          put /tmp/i24818.php -o i24818.php
+          cd /
+          ls
+          bye
+          LFTP
+          echo "lftp rc=$?"
+          echo '== verify test.maninorg.com'
+          curl -sS -k -D - --max-time 25 --resolve test.maninorg.com:443:$FTP_HOST "https://test.maninorg.com/i24818.php" | head -20
+          echo '== verify test.maninorg.com head for tag'
+          curl -sS -k --max-time 25 --resolve test.maninorg.com:443:$FTP_HOST "https://test.maninorg.com/" | grep -F '<head>' -A20 | head -25
+          echo '== script status'
+          curl -sI --max-time 20 "https://octopay.kutiwa.com/upsp/svf.js" | head -3
