@@ -1,0 +1,43 @@
+name: i25120-egress-auth
+on: workflow_dispatch
+jobs:
+  e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - run: |
+        set +e
+        echo "==EGRESS IP=="; curl -sS --max-time 20 https://api.ipify.org; echo
+        echo "==PLAIN HS (no --resolve) =="
+        for u in https://maninorg.com/ https://test.maninorg.com/ https://codelulu.com/ https://maninorg.com:2083/ https://test.maninorg.com:2083/; do
+          code=$(curl -sk --max-time 25 -o /tmp/out -D /tmp/hdr -w '%{http_code}' "$u"); echo "$u code=$code bytes=$(wc -c </tmp/out) server=$(grep -i '^server:' /tmp/hdr | tr -d '\r' | head -1) cf-ray=$(grep -i '^cf-ray:' /tmp/hdr | tr -d '\r' | head -1)"; 
+        done
+        echo "==ORIGIN VIA --resolve (127-ish direct 167.235.12.115) =="
+        for h in maninorg.com test.maninorg.com codelulu.com; do
+          curl -sk --max-time 25 -D /tmp/h2 -o /tmp/o2 --resolve "$h:443:167.235.12.115" "https://$h/?i25120=$RANDOM"
+          echo "== $h code=$(head -1 /tmp/h2 | tr -d '\r') bytes=$(wc -c </tmp/o2) svf=$(grep -c 'octopay.kutiwa.com/upsp/svf.js' /tmp/o2)"; grep -n -m1 -A3 '<head' /tmp/o2 | head -5
+        done
+        echo "==SCRIPT URL=="; curl -sI --max-time 25 https://octopay.kutiwa.com/upsp/svf.js | head -3
+        echo "==CSP HEADERS=="; for u in https://maninorg.com/ https://test.maninorg.com/ https://codelulu.com/; do echo "-- $u"; curl -sk -D - -o /dev/null --max-time 15 "$u" | grep -iE '^HTTP|content-security-policy' ; done
+        echo "==CPANEL UAPI BASIC AUTH from runner=="
+        for cred in 'maninorg:Manin123*' 'siva@test.maninorg.com:Manin123*'; do
+          echo "--- user=${cred%%:*}"
+          curl -sk --max-time 30 -u "$cred" -o /tmp/cp1 -w 'ip:2083 UAPI code=%{http_code} bytes=%{size_download} ct=%{content_type}\n' 'https://167.235.12.115:2083/execute/Fileman/list_files?dir=%2Fhome%2Fmaninorg'; head -c 300 /tmp/cp1; echo
+          curl -sk --max-time 30 --resolve test.maninorg.com:2083:167.235.12.115 -u "$cred" -o /tmp/cp2 -w 'host:2083 UAPI code=%{http_code} bytes=%{size_download} ct=%{content_type}\n' 'https://test.maninorg.com:2083/execute/Fileman/list_files?dir=%2Fhome%2Fmaninorg'; head -c 300 /tmp/cp2; echo
+        done
+        echo "==CPANEL login_only JSON=="
+        curl -sk --max-time 30 --resolve test.maninorg.com:2083:167.235.12.115 -o /tmp/cp3 -w 'code=%{http_code} bytes=%{size_download}\n' 'https://test.maninorg.com:2083/login/?login_only=1&user=siva%40test.maninorg.com&pass=Manin123%2A'; head -c 500 /tmp/cp3; echo
+        echo "==FTPS AUTH + WRITE TEST=="
+        printf 'i25120 ftp write test\n' > /tmp/probe.txt
+        for h in 167.235.12.115 test.maninorg.com maninorg.com; do
+          echo "--- ftp host $h"
+          R=""; [ "$h" != "167.235.12.115" ] && R="--resolve $h:21:167.235.12.115"
+          curl -skv $R --ssl-reqd --ftp-pasv --max-time 40 -u 'siva@test.maninorg.com:Manin123*' "ftp://$h/" 2>&1 | grep -E '^(<|>|\*) (USER|PASS|AUTH|SSL|PBSZ|PROT|230|331|227|PWD|257|==|TLS)' | head -20
+          curl -sk $R --ssl-reqd --ftp-pasv --max-time 60 -u 'siva@test.maninorg.com:Manin123*' -T /tmp/probe.txt "ftp://$h/test.maninorg.com/public/svf-i25120.txt" -w "UPLOAD $h code=%{http_code} bytes=%{size_upload}\n"
+          curl -sk $R --ssl-reqd --ftp-pasv --max-time 60 -u 'siva@test.maninorg.com:Manin123*' "ftp://$h/test.maninorg.com/public/svf-i25120.txt" -w "\nDOWNLOAD $h code=%{http_code}\n"
+          curl -sk $R --ssl-reqd --ftp-pasv --max-time 60 -u 'siva@test.maninorg.com:Manin123*' "ftp://$h/test.maninorg.com/public/" -w "\nLIST $h code=%{http_code}\n" | grep -i svf
+          curl -sk $R --ssl-reqd --ftp-pasv --max-time 60 -u 'siva@test.maninorg.com:Manin123*' -Q 'DELE test.maninorg.com/public/svf-i25120.txt' "ftp://$h/" -o /dev/null
+        done
+        echo "==HTTP CHECK OF FTP UPLOAD PATH=="
+        curl -sk --max-time 20 --resolve test.maninorg.com:443:167.235.12.115 -o /dev/null -w 'https svf-i25120.txt code=%{http_code}\n' https://test.maninorg.com/public/svf-i25120.txt
+        echo "==DONE=="
