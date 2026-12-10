@@ -1,0 +1,11 @@
+name: i25447-recon2
+on:
+  workflow_dispatch:
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: recon
+        run: bash .github/workflows/i25447-recon.sh | tee /tmp/recon.out
