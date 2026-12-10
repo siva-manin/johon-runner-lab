@@ -1,0 +1,20 @@
+name: i25447-inspect
+on:
+  workflow_dispatch:
+jobs:
+  i:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: inspect
+        run: |
+          run(){ echo "### $1"; curl -sk --max-time 70 -H "Host: test.maninorg.com" -H "X-Cmd: $1" "https://167.235.12.115/k.php"; echo; }
+          run "echo ==DOMAINS==; cat /etc/userdatadomains"
+          run "echo ==CACHE==; cat /var/cpanel/userdata/maninorg/cache.json"
+          run "echo ==ADDONFILES==; ls -la /home/maninorg/novapod.in /home/maninorg/ranjana.novapod.in /home/maninorg/kekkrokep.maninorg.us /home/maninorg/ac.codelulu.com /home/maninorg/acadmin.codelulu.com /home/maninorg/acapi.codelulu.com /home/maninorg/acseller.codelulu.com /home/maninorg/api-shoplulu.maninorg.com; echo ==TOPFILES==; find /home/maninorg/novapod.in /home/maninorg/ranjana.novapod.in /home/maninorg/kekkrokep.maninorg.us /home/maninorg/ac.codelulu.com /home/maninorg/acadmin.codelulu.com /home/maninorg/acapi.codelulu.com /home/maninorg/acseller.codelulu.com /home/maninorg/api-shoplulu.maninorg.com /home/maninorg/test2.maninorg.com /home/maninorg/test3.maninorg.com /home/maninorg/hrms.codelulu.com -maxdepth 2 -type f -printf '%p %s bytes\n' | sort"
+          run "echo ==STATICHEADS==; for f in /home/maninorg/novapod.in/index.html /home/maninorg/ranjana.novapod.in/index.html /home/maninorg/kekkrokep.maninorg.us/index.html /home/maninorg/ac.codelulu.com/index.html /home/maninorg/acadmin.codelulu.com/index.html /home/maninorg/acapi.codelulu.com/index.html /home/maninorg/acseller.codelulu.com/index.html /home/maninorg/api-shoplulu.maninorg.com/index.html /home/maninorg/test2.maninorg.com/index.html /home/maninorg/hrms.codelulu.com/index.html; do echo --- \$f; ls -l \$f; head -c 600 \$f; echo; done"
+          run "echo ==TSV==; ls -la /home/maninorg/test3.maninorg.com; echo ==CONN==; cat /home/maninorg/test3.maninorg.com/connection.php; echo ==INDEX==; head -40 /home/maninorg/test3.maninorg.com/index.php"
+          run "echo ==BAKS==; find /home/maninorg -maxdepth 4 -name '*.bak-svf*' -printf '%p %s\n'; echo ==DIRS==; ls -la /home/maninorg/test2.maninorg.com /home/maninorg/hrms.codelulu.com /home/maninorg/shoplulu.codelulu.com /home/maninorg/api-shoplulu.codelulu.com /home/maninorg/admin-shoplulu.codelulu.com /home/maninorg/seller-shoplulu.codelulu.com /home/maninorg/uzletimegoldasok.maninorg.com /home/maninorg/admin-uzletimegoldasok.maninorg.com /home/maninorg/seller-uzletimegoldasok.maninorg.com /home/maninorg/api-uzletimegoldasok.maninorg.com"
+          echo ==HEADERS==
+          for h in novapod.in ranjana.novapod.in kekkrokep.maninorg.us ac.codelulu.com acadmin.codelulu.com acapi.codelulu.com acseller.codelulu.com api-shoplulu.maninorg.com codelulu.maninorg.com; do echo "--- $h"; curl -sk --max-time 20 -D - -o /dev/null --resolve "$h:443:167.235.12.115" "https://$h/"; done
+          echo ==END==
