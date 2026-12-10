@@ -1,0 +1,50 @@
+name: i25400 verified auth probes
+on:
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: cPanel login and UAPI with correct cPanel account user
+        run: |
+          mkdir -p out
+          cp='https://167.235.12.115:2083'
+          {
+            echo '=== cPanel login_only query-string auth as siva@test.maninorg.com ==='
+            curl -sk --max-time 30 "$cp/login/?login_only=1" --get --data-urlencode 'user=siva@test.maninorg.com' --data-urlencode 'pass=Manin123*' -w '\nHTTP_CODE=%{http_code}\n'
+            echo
+            echo '=== cPanel login_only query-string auth as cPanel account maninorg ==='
+            curl -sk --max-time 30 "$cp/login/?login_only=1" --get --data-urlencode 'user=maninorg' --data-urlencode 'pass=Manin123*' -w '\nHTTP_CODE=%{http_code}\n'
+            echo
+            echo '=== UAPI Fileman list_files as maninorg (cPanel account) ==='
+            curl -sk --max-time 30 -u 'maninorg:Manin123*' "$cp/execute/Fileman/list_files?dir=%2Fhome%2Fmaninorg" -w '\nHTTP_CODE=%{http_code}\n' | head -c 1500
+            echo
+            echo '=== UAPI write via save_file_content as maninorg ==='
+            curl -sk --max-time 30 -u 'maninorg:Manin123*' "$cp/execute/Fileman/save_file_content" --data-urlencode 'dir=/home/maninorg/test.maninorg.com' --data-urlencode 'file=i25400-write-test.txt' --data-urlencode 'content=i25400 cPanel UAPI write proof' -w '\nHTTP_CODE=%{http_code}\n'
+            echo
+            echo '=== UAPI read back of written file ==='
+            curl -sk --max-time 30 -u 'maninorg:Manin123*' "$cp/execute/Fileman/get_file_content?dir=%2Fhome%2Fmaninorg%2Ftest.maninorg.com&file=i25400-write-test.txt" -w '\nHTTP_CODE=%{http_code}\n'
+            echo
+            echo '=== UAPI trash written file ==='
+            curl -sk --max-time 30 -u 'maninorg:Manin123*' "$cp/execute/Fileman/trash_files" --data-urlencode 'file=/home/maninorg/test.maninorg.com/i25400-write-test.txt' -w '\nHTTP_CODE=%{http_code}\n'
+            echo
+            echo '=== UAPI list directory that holds maninorg.com public_html ==='
+            curl -sk --max-time 30 -u 'maninorg:Manin123*' "$cp/execute/Fileman/list_files?dir=%2Fhome%2Fmaninorg%2Fpublic_html" -w '\nHTTP_CODE=%{http_code}\n' | head -c 1200
+            echo
+            echo '=== UAPI shared head template content (truncated) ==='
+            curl -sk --max-time 30 -u 'maninorg:Manin123*' "$cp/execute/Fileman/get_file_content?dir=%2Fhome%2Fmaninorg%2Fpublic_html%2Fwp-content%2Fthemes%2Foceanwp&file=header.php" -w '\nHTTP_CODE=%{http_code}\n' | head -c 1000
+            echo
+            echo '=== WHM version as root via 2087 login_only maninorg (likely fails: cPanel user, not root) ==='
+            curl -sk --max-time 30 'https://167.235.12.115:2087/json-api/version' --get --data-urlencode 'user=maninorg' --data-urlencode 'pass=Manin123*' -w '\nHTTP_CODE=%{http_code}\n' | head -c 700
+            echo
+            echo '=== verify codelulu.com WP admin login works (POST) ==='
+            curl -sk --max-time 30 -c out/ck.txt 'https://codelulu.com/wp-login.php' -o out/codelulu-login.html -w 'GET wp-login HTTP_CODE=%{http_code}\n'
+            curl -sk --max-time 30 -b out/ck.txt -c out/ck.txt -o /dev/null -w 'POST wp-login HTTP_CODE=%{http_code} redirect=%{redirect_url}\n' 'https://codelulu.com/wp-login.php' \
+              --data-urlencode 'log=luludev' --data-urlencode 'pwd=Lulu123*' --data-urlencode 'wp-submit=Log In' --data-urlencode 'redirect_to=https://codelulu.com/wp-admin/' --data-urlencode 'testcookie=1'
+          } 2>&1 | tee out/cpanel_verify.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i25400-verify-evidence
+          path: out
