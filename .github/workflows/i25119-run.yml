@@ -1,0 +1,11 @@
+name: i25119-run
+on:
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: run-intent
+        run: bash .github/workflows/i25119.sh
